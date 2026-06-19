@@ -6,6 +6,7 @@ use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReservationController;
 use Illuminate\Support\Facades\Route;
 
@@ -24,4 +25,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('clients', ClientController::class)->except(['destroy']);
     Route::apiResource('clients.contacts', ClientContactController::class)->only(['store', 'update', 'destroy']);
     Route::apiResource('reservations', ReservationController::class)->only(['index', 'show', 'store']);
+
+    Route::apiResource('quotations', QuotationController::class)->only(['index', 'show', 'store']);
+    Route::put('/quotations/{quotation}/transition', [QuotationController::class, 'transition']);
+    Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert']);
 });
