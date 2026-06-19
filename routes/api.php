@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\DashboardController;
@@ -17,6 +18,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'index']);
 
+    Route::get('/assets/{asset}/availability', [AvailabilityController::class, 'check']);
     Route::apiResource('assets', AssetController::class);
     Route::apiResource('clients', ClientController::class)->except(['destroy']);
     Route::apiResource('clients.contacts', ClientContactController::class)->only(['store', 'update', 'destroy']);
