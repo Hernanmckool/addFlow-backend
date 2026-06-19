@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Models\Reservation;
 use Illuminate\Http\JsonResponse;
 
 class DashboardController extends Controller
@@ -20,6 +21,18 @@ class DashboardController extends Controller
             ? round(($occupiedAssets / $commercializable) * 100, 1)
             : 0;
 
+        // Reservation KPIs
+        $totalReservations = Reservation::where('status', Reservation::STATUS_CONFIRMED)->count();
+        $activeReservations = Reservation::where('status', Reservation::STATUS_CONFIRMED)
+            ->where('starts_at', '<=', now())
+            ->where('ends_at', '>=', now())
+            ->count();
+        $upcomingReservations = Reservation::where('status', Reservation::STATUS_CONFIRMED)
+            ->where('starts_at', '>', now())
+            ->count();
+        $reservedRevenue = Reservation::where('status', Reservation::STATUS_CONFIRMED)
+            ->sum('total_amount');
+
         return response()->json([
             'total_assets' => $totalAssets,
             'active_assets' => $activeAssets,
@@ -27,6 +40,10 @@ class DashboardController extends Controller
             'draft_assets' => $draftAssets,
             'maintenance_assets' => $maintenanceAssets,
             'occupancy_rate' => $occupancyRate,
+            'total_reservations' => $totalReservations,
+            'active_reservations' => $activeReservations,
+            'upcoming_reservations' => $upcomingReservations,
+            'reserved_revenue' => (float) $reservedRevenue,
         ]);
     }
 }

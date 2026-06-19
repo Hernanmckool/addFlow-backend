@@ -24,12 +24,19 @@ class Reservation extends Model
         self::TYPE_BLOCKED,
     ];
 
+    public const STATUS_CONFIRMED = 'confirmed';
+    public const STATUS_CANCELLED = 'cancelled';
+
     protected $fillable = [
         'tenant_id',
         'asset_id',
+        'client_id',
         'type',
+        'status',
         'starts_at',
         'ends_at',
+        'total_amount',
+        'currency',
         'reference_type',
         'reference_id',
         'notes',
@@ -38,11 +45,17 @@ class Reservation extends Model
     protected $casts = [
         'starts_at' => 'date',
         'ends_at' => 'date',
+        'total_amount' => 'decimal:2',
     ];
 
     public function asset(): BelongsTo
     {
         return $this->belongsTo(Asset::class);
+    }
+
+    public function client(): BelongsTo
+    {
+        return $this->belongsTo(Client::class);
     }
 
     /**
