@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Asset;
+use App\Models\Campaign;
 use App\Models\Reservation;
 use Illuminate\Http\JsonResponse;
 
@@ -33,6 +34,11 @@ class DashboardController extends Controller
         $reservedRevenue = Reservation::where('status', Reservation::STATUS_CONFIRMED)
             ->sum('total_amount');
 
+        // Campaign KPIs
+        $totalCampaigns = Campaign::count();
+        $activeCampaigns = Campaign::where('status', Campaign::STATUS_ACTIVE)->count();
+        $planningCampaigns = Campaign::where('status', Campaign::STATUS_PLANNING)->count();
+
         return response()->json([
             'total_assets' => $totalAssets,
             'active_assets' => $activeAssets,
@@ -44,6 +50,9 @@ class DashboardController extends Controller
             'active_reservations' => $activeReservations,
             'upcoming_reservations' => $upcomingReservations,
             'reserved_revenue' => (float) $reservedRevenue,
+            'total_campaigns' => $totalCampaigns,
+            'active_campaigns' => $activeCampaigns,
+            'planning_campaigns' => $planningCampaigns,
         ]);
     }
 }

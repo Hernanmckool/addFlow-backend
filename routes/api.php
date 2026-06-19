@@ -3,6 +3,7 @@
 use App\Http\Controllers\AssetController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvailabilityController;
+use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\DashboardController;
@@ -29,4 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::apiResource('quotations', QuotationController::class)->only(['index', 'show', 'store']);
     Route::put('/quotations/{quotation}/transition', [QuotationController::class, 'transition']);
     Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert']);
+
+    Route::apiResource('campaigns', CampaignController::class)->only(['index', 'show', 'store']);
+    Route::put('/campaigns/{campaign}/transition', [CampaignController::class, 'transition']);
 });
