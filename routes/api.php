@@ -7,6 +7,7 @@ use App\Http\Controllers\CampaignController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\EvidenceController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReservationController;
 use App\Http\Controllers\WorkOrderController;
@@ -37,4 +38,8 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('work-orders', WorkOrderController::class)->only(['index', 'show', 'store']);
     Route::put('/work-orders/{work_order}/transition', [WorkOrderController::class, 'transition']);
+
+    Route::get('/work-orders/{work_order}/evidences', [EvidenceController::class, 'index']);
+    Route::post('/work-orders/{work_order}/evidences', [EvidenceController::class, 'store']);
+    Route::delete('/work-orders/{work_order}/evidences/{evidence}', [EvidenceController::class, 'destroy']);
 });

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Asset;
 use App\Models\Campaign;
+use App\Models\Evidence;
 use App\Models\Reservation;
 use App\Models\WorkOrder;
 use Illuminate\Http\JsonResponse;
@@ -48,6 +49,10 @@ class DashboardController extends Controller
         ])->count();
         $completedWorkOrders = WorkOrder::where('status', WorkOrder::STATUS_COMPLETED)->count();
 
+        // Evidence KPIs
+        $totalEvidences = Evidence::count();
+        $workOrdersWithEvidence = Evidence::distinct('work_order_id')->count('work_order_id');
+
         return response()->json([
             'total_assets' => $totalAssets,
             'active_assets' => $activeAssets,
@@ -64,6 +69,8 @@ class DashboardController extends Controller
             'planning_campaigns' => $planningCampaigns,
             'pending_work_orders' => $pendingWorkOrders,
             'completed_work_orders' => $completedWorkOrders,
+            'total_evidences' => $totalEvidences,
+            'work_orders_with_evidence' => $workOrdersWithEvidence,
         ]);
     }
 }
