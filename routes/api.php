@@ -9,6 +9,7 @@ use App\Http\Controllers\ClientContactController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\QuotationController;
 use App\Http\Controllers\ReservationController;
+use App\Http\Controllers\WorkOrderController;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
@@ -33,4 +34,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::apiResource('campaigns', CampaignController::class)->only(['index', 'show', 'store']);
     Route::put('/campaigns/{campaign}/transition', [CampaignController::class, 'transition']);
+
+    Route::apiResource('work-orders', WorkOrderController::class)->only(['index', 'show', 'store']);
+    Route::put('/work-orders/{work_order}/transition', [WorkOrderController::class, 'transition']);
 });
