@@ -6,7 +6,6 @@ use App\Models\Asset;
 use App\Models\AssetType;
 use App\Models\Client;
 use App\Models\ClientContact;
-use App\Models\Reservation;
 use App\Models\Tenant;
 use App\Models\User;
 use App\Models\Zone;
@@ -145,31 +144,6 @@ class DatabaseSeeder extends Seeder
         ]);
 
         // Create sample reservation (Coca-Cola on first asset)
-        Reservation::create([
-            'tenant_id' => $tenant->id,
-            'asset_id' => $createdAssets[0]->id,
-            'client_id' => $clientCoca->id,
-            'type' => Reservation::TYPE_RESERVED,
-            'status' => Reservation::STATUS_CONFIRMED,
-            'starts_at' => now()->addDays(5)->format('Y-m-d'),
-            'ends_at' => now()->addDays(35)->format('Y-m-d'),
-            'total_amount' => 1200,
-            'currency' => 'USD',
-            'notes' => 'Campaña lanzamiento nuevo producto',
-        ]);
-
-        // Create another reservation (Banesco on digital screen)
-        Reservation::create([
-            'tenant_id' => $tenant->id,
-            'asset_id' => $createdAssets[6]->id,
-            'client_id' => $clientBanesco->id,
-            'type' => Reservation::TYPE_RESERVED,
-            'status' => Reservation::STATUS_CONFIRMED,
-            'starts_at' => now()->addDays(10)->format('Y-m-d'),
-            'ends_at' => now()->addDays(40)->format('Y-m-d'),
-            'total_amount' => 3500,
-            'currency' => 'USD',
-            'notes' => 'Promoción tarjetas de crédito',
-        ]);
+        // NOTE: For demo purposes, start fresh - reservations are created during the demo flow
     }
 }
