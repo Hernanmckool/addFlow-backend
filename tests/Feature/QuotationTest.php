@@ -279,3 +279,75 @@ it('generates sequential quotation numbers', function () {
     $year = now()->format('Y');
     expect($second->json('number'))->toBe("COT-{$year}-0002");
 });
+
+it('can update a draft quotation and recalculates totals', function () {
+    $createResponse = $this->actingAs($this->user)->postJson('/api/quotations', [
+        'client_id' => $this->client->id,
+        'discount_percent' => 0,
+        'items' => [
+            ['asset_id' => $this->asset1->id, 'starts_at' => '2026-09-01', 'ends_at' => '2026-09-30'],
+        ],
+    ]);
+    $id = $createResponse->json('id');
+
+    $response = $this->actingAs($this->user)->putJson("/api/quotations/{$id}", [
+        'client_id' => $this->client->id,
+        'discount_percent' => 10,
+        'notes' => 'Actualizada',
+        'items' => [
+            ['asset_id' => $this->asset1->id, 'starts_at' => '2026-09-01', 'ends_at' => '2026-09-30'],
+            ['asset_id' => $this->asset2->id, 'starts_at' => '2026-09-01', 'ends_at' => '2026-09-30'],
+        ],
+    ]);
+
+    $response->assertOk()
+        ->assertJsonPath('status', 'draft')
+        ->assertJsonPath('notes', 'Actualizada');
+
+    expect($response->json('items'))->toHaveCount(2);
+    // subtotal = 1200 + 1500 = 2700, discount 10% = 270, total = 2430
+    expect((float) $response->json('subtotal'))->toBe(2700.0);
+    expect((float) $response->json('discount_percent'))->toBe(10.0);
+    expect((float) $response->json('total'))->toBe(2430.0);
+});
+
+it('cannot update a non-draft quotation', function () {
+    $createResponse = $this->actingAs($this->user)->postJson('/api/quotations', [
+        'client_id' => $this->client->id,
+        'items' => [
+            ['asset_id' => $this->asset1->id, 'starts_at' => '2026-09-01', 'ends_at' => '2026-09-30'],
+        ],
+    ]);
+    $id = $createResponse->json('id');
+    $this->actingAs($this->user)->putJson("/api/quotations/{$id}/transition", ['status' => 'sent']);
+
+    $response = $this->actingAs($this->user)->putJson("/api/quotations/{$id}", [
+        'client_id' => $this->client->id,
+        'items' => [
+            ['asset_id' => $this->asset2->id, 'starts_at' => '2026-09-01', 'ends_at' => '2026-09-30'],
+        ],
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonPath('message', 'Solo se pueden editar cotizaciones en estado borrador.');
+
+    // Items must remain unchanged (still the original asset1, count 1).
+    $quotation = Quotation::find($id);
+    expect($quotation->items()->count())->toBe(1);
+    expect($quotation->items()->first()->asset_id)->toBe($this->asset1->id);
+});
+
+it('validates required fields on update', function () {
+    $createResponse = $this->actingAs($this->user)->postJson('/api/quotations', [
+        'client_id' => $this->client->id,
+        'items' => [
+            ['asset_id' => $this->asset1->id, 'starts_at' => '2026-09-01', 'ends_at' => '2026-09-30'],
+        ],
+    ]);
+    $id = $createResponse->json('id');
+
+    $response = $this->actingAs($this->user)->putJson("/api/quotations/{$id}", []);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['client_id', 'items']);
+});

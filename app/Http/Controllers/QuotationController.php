@@ -74,24 +74,7 @@ class QuotationController extends Controller
             ]);
 
             foreach ($validated['items'] as $itemData) {
-                $asset = Asset::findOrFail($itemData['asset_id']);
-                $startDate = new \DateTime($itemData['starts_at']);
-                $endDate = new \DateTime($itemData['ends_at']);
-                $days = (int) $startDate->diff($endDate)->days + 1;
-                $quantityMonths = round($days / 30, 2);
-                $unitPrice = (float) ($asset->monthly_rate_amount ?? 0);
-                $lineTotal = round($unitPrice * $quantityMonths, 2);
-
-                QuotationItem::create([
-                    'quotation_id' => $quotation->id,
-                    'asset_id' => $itemData['asset_id'],
-                    'starts_at' => $itemData['starts_at'],
-                    'ends_at' => $itemData['ends_at'],
-                    'unit_price' => $unitPrice,
-                    'quantity_months' => $quantityMonths,
-                    'line_total' => $lineTotal,
-                    'notes' => $itemData['notes'] ?? null,
-                ]);
+                $this->buildItem($quotation, $itemData);
             }
 
             $quotation->recalculateTotals();
@@ -103,6 +86,84 @@ class QuotationController extends Controller
         $quotation->load(['client', 'createdBy', 'items.asset']);
 
         return response()->json($quotation, 201);
+    }
+
+    /**
+     * Update a draft quotation. Only quotations in 'draft' status can be edited.
+     */
+    public function update(Request $request, Quotation $quotation): JsonResponse
+    {
+        if ($quotation->status !== Quotation::STATUS_DRAFT) {
+            return response()->json([
+                'message' => 'Solo se pueden editar cotizaciones en estado borrador.',
+                'errors' => ['status' => ['La cotización debe estar en estado "draft".']],
+            ], 422);
+        }
+
+        $validated = $request->validate([
+            'client_id' => ['required', 'uuid', 'exists:clients,id'],
+            'valid_until' => ['nullable', 'date', 'date_format:Y-m-d', 'after:today'],
+            'discount_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'currency' => ['nullable', 'string', 'size:3'],
+            'notes' => ['nullable', 'string', 'max:2000'],
+            'items' => ['required', 'array', 'min:1'],
+            'items.*.asset_id' => ['required', 'uuid', 'exists:assets,id'],
+            'items.*.starts_at' => ['required', 'date', 'date_format:Y-m-d'],
+            'items.*.ends_at' => ['required', 'date', 'date_format:Y-m-d', 'after_or_equal:items.*.starts_at'],
+            'items.*.notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $quotation = DB::transaction(function () use ($validated, $quotation) {
+            $quotation->update([
+                'client_id' => $validated['client_id'],
+                'valid_until' => $validated['valid_until'] ?? null,
+                'discount_percent' => $validated['discount_percent'] ?? 0,
+                'currency' => $validated['currency'] ?? $quotation->currency,
+                'notes' => $validated['notes'] ?? null,
+            ]);
+
+            // Replace items, then recalculate using the same logic as creation.
+            $quotation->items()->delete();
+
+            foreach ($validated['items'] as $itemData) {
+                $this->buildItem($quotation, $itemData);
+            }
+
+            $quotation->recalculateTotals();
+            $quotation->refresh();
+
+            return $quotation;
+        });
+
+        $quotation->load(['client', 'createdBy', 'items.asset']);
+
+        return response()->json($quotation);
+    }
+
+    /**
+     * Build a single quotation item, deriving price/months from the asset and range.
+     * Shared between store() and update() so totals are computed consistently.
+     */
+    private function buildItem(Quotation $quotation, array $itemData): void
+    {
+        $asset = Asset::findOrFail($itemData['asset_id']);
+        $startDate = new \DateTime($itemData['starts_at']);
+        $endDate = new \DateTime($itemData['ends_at']);
+        $days = (int) $startDate->diff($endDate)->days + 1;
+        $quantityMonths = round($days / 30, 2);
+        $unitPrice = (float) ($asset->monthly_rate_amount ?? 0);
+        $lineTotal = round($unitPrice * $quantityMonths, 2);
+
+        QuotationItem::create([
+            'quotation_id' => $quotation->id,
+            'asset_id' => $itemData['asset_id'],
+            'starts_at' => $itemData['starts_at'],
+            'ends_at' => $itemData['ends_at'],
+            'unit_price' => $unitPrice,
+            'quantity_months' => $quantityMonths,
+            'line_total' => $lineTotal,
+            'notes' => $itemData['notes'] ?? null,
+        ]);
     }
 
     /**
